@@ -1,41 +1,60 @@
+-- 1. Calculate the average price of book copies for each book
+-- and retrieve books with an average price greater than 800.
+
 WITH BOOK_STATS AS (
     SELECT BOOK_ID, AVG(PRICE) AS AVG_PRICE
     FROM BOOK_COPY
+    GROUP BY BOOK_ID
 )
 SELECT *
 FROM BOOK_STATS
 WHERE AVG_PRICE > 800;
 
-with Book_stats as (
-select book_id, count(copy_id) as Total_Copies , avg(price) as AVg_Price
-from book_Copy
-group by book_id),
-COPY_numbers as(
-select Book_id, Total_Copies , AVg_Price
-from book_stats
-where Total_Copies >=3)
-select b.book_Id, b.Title,  cn.Total_Copies, cn.AVg_Price
-from COPY_numbers cn join book b on cn.book_id=b.book_Id 
-where cn.total_Copies >=3;
+
+-- 2. Find books that have at least three copies.
+-- Display the book title, total number of copies, and average price.
+
+WITH BOOK_STATS AS (
+    SELECT BOOK_ID, COUNT(COPY_ID) AS TOTAL_COPIES,
+           AVG(PRICE) AS AVG_PRICE
+    FROM BOOK_COPY
+    GROUP BY BOOK_ID
+),
+COPY_NUMBERS AS (
+    SELECT BOOK_ID, TOTAL_COPIES, AVG_PRICE
+    FROM BOOK_STATS
+    WHERE TOTAL_COPIES >= 3
+)
+SELECT B.BOOK_ID, B.TITLE, CN.TOTAL_COPIES, CN.AVG_PRICE
+FROM COPY_NUMBERS CN
+JOIN BOOK B ON CN.BOOK_ID = B.BOOK_ID
+WHERE CN.TOTAL_COPIES >= 3;
 
 
-SELECT BOOK_ID , COPY_ID, PRICE,
-AVG(PRICE) OVER(
-PARTITION BY BOOK_ID
+-- 3. Calculate the average and total price of copies for each book
+-- using Window Functions while keeping individual copy records.
 
-) AS AVRAGE_PRICE
-,SUM(PRICE) OVER(
-PARTITION BY BOOK_ID
-) AS TOTAL_PRICE
+SELECT BOOK_ID, COPY_ID, PRICE,
+       AVG(PRICE) OVER (
+           PARTITION BY BOOK_ID
+       ) AS AVERAGE_PRICE,
+       SUM(PRICE) OVER (
+           PARTITION BY BOOK_ID
+       ) AS TOTAL_PRICE
 FROM BOOK_COPY;
 
-SELECT BOOK_ID,COPY_ID, PRICE,
-SUM(PRICE) OVER (
-PARTITION BY BOOK_ID
-ORDER BY COPY_ID
-ROWS BETWEEN UNBOUNDED PRECEDING
-AND CURRENT ROW
-)AS TOTAL_PRICE,
-AVG(PRICE) OVER(
-PARTITION BY BOOK_ID)AS AVRAGE_PRICE
+
+-- 4. Calculate the running total price of copies for each book
+-- ordered by COPY_ID, along with the average price of each book.
+
+SELECT BOOK_ID, COPY_ID, PRICE,
+       SUM(PRICE) OVER (
+           PARTITION BY BOOK_ID
+           ORDER BY COPY_ID
+           ROWS BETWEEN UNBOUNDED PRECEDING
+           AND CURRENT ROW
+       ) AS TOTAL_PRICE,
+       AVG(PRICE) OVER (
+           PARTITION BY BOOK_ID
+       ) AS AVERAGE_PRICE
 FROM BOOK_COPY;
